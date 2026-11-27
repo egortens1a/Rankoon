@@ -15,6 +15,7 @@ dependencies = [
     "pyarrow>=26.0.1",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.3",
+    "qdrant-client>=1.20.0",
 ]
 
 [dependency-groups]

@@ -16,6 +16,11 @@ class Settings(BaseSettings):
     )
 
     base_path: Path
+    
+    qdrant_url: str = "http://localhost:6333"
+    qdrant_collection: str = "rankoon_products"
+    qdrant_shard_number: int = 1
+    qdrant_replication_factor: int = 1
 
     @computed_field  # type: ignore[prop-decorator]
     @property
