@@ -21,6 +21,12 @@ class Settings(BaseSettings):
     qdrant_collection: str = "rankoon_products"
     qdrant_shard_number: int = 1
     qdrant_replication_factor: int = 1
+    
+    
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def qdrant_models_default_cachedir(self) -> Path:
+        return self.base_path / "qdrant_cache" / "models"
 
     @computed_field  # type: ignore[prop-decorator]
     @property
