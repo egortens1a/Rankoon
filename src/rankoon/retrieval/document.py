@@ -11,11 +11,13 @@ def build_product_documents(
         raise ValueError("empty or whitespace-only product_name")
     if products.select("product_id").is_duplicated().any():
         raise ValueError("product_id should be unique")
-    
+
     return products.select(
         'product_id',
         (
-            pl.col("product_name") + " " + pl.col("product_description").fill_null("")
+            pl.col("product_name")
+            + " "
+            + pl.col("product_description").fill_null("")
         )
         .str.replace_all(r"\s+", " ").str.strip_chars()
         .alias("text")

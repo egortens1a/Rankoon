@@ -4,7 +4,6 @@ from polars.testing import assert_frame_equal
 
 from rankoon.retrieval.document import build_product_documents
 
-
 PRODUCT_SCHEMA = {
     "product_id": pl.Int64,
     "product_name": pl.String,

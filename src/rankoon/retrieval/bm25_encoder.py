@@ -1,13 +1,12 @@
+import math
 from collections.abc import Iterable, Sequence
 from pathlib import Path
-import math
 
-from qdrant_client import models
-from fastembed.sparse.bm25 import Bm25
 from fastembed.common.utils import remove_non_alphanumeric
+from fastembed.sparse.bm25 import Bm25
+from qdrant_client import models
 
 from rankoon.core.config import get_settings
-
 
 BM25_MODEL_NAME = "Qdrant/bm25"
 
@@ -33,12 +32,13 @@ class BM25Encoder:
 
         if not 0 <= b <= 1:
             raise ValueError("b must be between 0 and 1")
-        
+
         self._embedder = Bm25(
             model_name=BM25_MODEL_NAME,
             k=k1,
             b=b,
-            avg_len=avg_len or 42.0,
+            avg_len=avg_len or 42.0, # использование энкодера все равно потребует fit(),
+                                     # где будет задано нужное значение
             cache_dir=str(cache_dir or settings.qdrant_models_default_cachedir)
         )
         self._avg_len = avg_len
@@ -52,14 +52,15 @@ class BM25Encoder:
             processed_tokens = self._embedder._stem(tokens)
             total_tokens += len(processed_tokens)
             documents_count += 1
-            
-        if documents_count == 0: raise ValueError("texts count = 0")
-        if total_tokens == 0: raise ValueError("all texts len = 0")
+
+        if documents_count == 0:
+            raise ValueError("texts count = 0")
+        if total_tokens == 0:
+            raise ValueError("all texts len = 0")
 
         avg_len = total_tokens / documents_count
         self._embedder.avg_len = avg_len
         self._avg_len = avg_len
-            
 
     def encode_documents(
         self,
@@ -69,8 +70,9 @@ class BM25Encoder:
         if type(batch_size) is not int or batch_size <= 0:
             raise ValueError("batch_size must be a positive integer")
         if self._avg_len is None:
-            raise RuntimeError("BM25Encoder must be fitted before encoding documents")
-        
+            raise RuntimeError("BM25Encoder must be "
+                               "fitted before encoding documents")
+
         sparse_embeddings = self._embedder.embed(texts, batch_size=batch_size)
         return [models.SparseVector(
                     indices=sparse_embedding.indices.tolist(),

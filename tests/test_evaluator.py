@@ -6,7 +6,6 @@ from polars.testing import assert_frame_equal
 
 from rankoon.evaluation.evaluator import aggregate_metrics, evaluate_queries
 
-
 PER_QUERY_SCHEMA = {
     "query_id": pl.Int64,
     "num_retrieved": pl.Int64,

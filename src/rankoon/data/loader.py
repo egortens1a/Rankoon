@@ -54,7 +54,7 @@ def load_wands(
         missing = [column for column in (*keys, value_column) if column not in table.columns]
         if missing:
             raise ValueError(f"{filename}: missing required columns: {', '.join(missing)}")
-        
+
         null_columns = [
             column
             for column in (*keys, value_column)
@@ -66,8 +66,8 @@ def load_wands(
                 f"{filename}: null values in required columns: "
                 f"{', '.join(null_columns)}"
             )
-        
-        
+
+
     for filename, table, key in (
         ("product.csv", product, "product_id"),
         ("query.csv", query, "query_id"),

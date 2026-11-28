@@ -11,7 +11,6 @@ from polars.testing import assert_frame_equal
 
 from rankoon.data.splitting import split_queries
 
-
 ROOT = Path(__file__).resolve().parents[1]
 prepare_data = run_path(str(ROOT / "scripts" / "prepare_data.py"))["prepare_data"]
 

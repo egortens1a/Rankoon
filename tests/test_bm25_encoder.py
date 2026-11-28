@@ -10,7 +10,6 @@ from qdrant_client import models
 from rankoon.retrieval import bm25_encoder
 from rankoon.retrieval.bm25_encoder import BM25Encoder
 
-
 ROOT = Path(__file__).resolve().parents[1]
 
 

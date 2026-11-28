@@ -22,15 +22,15 @@ def clean_labels(
 
     if labels.select(pl.any_horizontal(pl.col(required_columns).is_null()).any()).item():
         raise ValueError("Required columns must not contain null values")
-    
+
     pair_keys = ["query_id", "product_id"]
     label_mapping = {
         "Exact": 2,
         "Partial": 1,
         "Irrelevant": 0,
     }
-    unique_labels = labels.unique(subset=[*pair_keys, "label"], 
-                                  keep="first", 
+    unique_labels = labels.unique(subset=[*pair_keys, "label"],
+                                  keep="first",
                                   maintain_order=True).with_columns(
                                      pl.col("label")
                                      .replace_strict(label_mapping)

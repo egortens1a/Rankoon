@@ -8,7 +8,6 @@ from qdrant_client.http.exceptions import ResponseHandlingException
 
 from rankoon.retrieval.collection import ensure_bm25_collection
 
-
 COLLECTION_NAME = "test_products"
 
 

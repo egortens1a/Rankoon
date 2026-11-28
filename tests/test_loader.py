@@ -7,7 +7,6 @@ import pytest
 
 from rankoon.data.loader import load_annotated_duplications, load_wands
 
-
 WANDS_DIR = Path("wands")
 ANNOTATIONS_PATH = Path("candidate_pairs.csv")
 

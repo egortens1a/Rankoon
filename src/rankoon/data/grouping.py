@@ -8,7 +8,7 @@ def build_query_groups(
     """Return query IDs sorted by ID with the minimum ID of each duplicate group."""
     if "query_id" not in queries.columns:
         raise ValueError("queries: missing required column query_id")
-    
+
     pair_columns = ("query_id_a", "query_id_b")
     missing = [column for column in pair_columns if column not in duplicate_pairs.columns]
     if missing:
@@ -25,7 +25,7 @@ def build_query_groups(
         while parents.get(query_id, query_id) != query_id:
             query_id = parents[query_id]
         return query_id
-    
+
     def union(parents: dict[int, int], query_id_a: int, query_id_b: int) -> None:
         query_id_a, query_id_b = find(parents, query_id_a), find(parents, query_id_b)
         parents[max(query_id_a, query_id_b)] = min(query_id_a, query_id_b)

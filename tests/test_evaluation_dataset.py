@@ -9,7 +9,6 @@ from polars.testing import assert_frame_equal
 from rankoon.evaluation.dataset import load_evaluation_split
 from rankoon.evaluation.evaluator import evaluate_queries
 
-
 ROOT = Path(__file__).resolve().parents[1]
 
 
