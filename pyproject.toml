@@ -35,6 +35,7 @@ dev = [
 
 [tool.pytest.ini_options]
 addopts = ["--ignore=artifacts"]
+markers = ["integration: exercises the retrieval pipeline against the Compose Qdrant server"]
 
 [tool.ruff]
 line-length = 88
