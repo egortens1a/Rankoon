@@ -48,8 +48,7 @@ def evaluate_queries(
         ranked_ids = rankings.get(query_id, ())
         query_judgments = judgments.get(query_id, {})
         ndcg = ndcg_at_k(ranked_ids, query_judgments, ndcg_k)
-        recall = recall_at_k(ranked_ids, query_judgments,
-                             recall_k, min_relevance)
+        recall = recall_at_k(ranked_ids, query_judgments, recall_k, min_relevance)
         reciprocal_rank = reciprocal_rank_at_k(
             ranked_ids, query_judgments, rr_k, min_relevance
         )
@@ -80,10 +79,8 @@ def aggregate_metrics(
     has_relevant = pl.col("num_relevant") > 0
     return per_query.select(
         pl.len().alias("num_queries"),
-        (pl.col("num_retrieved") == 0).sum()
-            .alias("num_empty_rankings"),
-        (pl.col("num_judgments") == 0).sum()
-            .alias("num_queries_without_judgments"),
+        (pl.col("num_retrieved") == 0).sum().alias("num_empty_rankings"),
+        (pl.col("num_judgments") == 0).sum().alias("num_queries_without_judgments"),
         (~has_positive_judgments).sum().alias("num_queries_without_positive_judgments"),
         (~has_relevant).sum().alias("num_queries_without_relevant"),
         pl.col("ndcg").filter(has_positive_judgments).mean().alias("ndcg"),

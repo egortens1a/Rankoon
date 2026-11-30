@@ -61,7 +61,9 @@ def test_bm25_fit_includes_zero_length_documents_in_average(
 
 
 @pytest.mark.parametrize(
-    "texts", [[], ["", " \t\n"], ["the and a"]], ids=["no-documents", "blank", "stopwords-only"]
+    "texts",
+    [[], ["", " \t\n"], ["the and a"]],
+    ids=["no-documents", "blank", "stopwords-only"],
 )
 def test_bm25_fit_rejects_empty_corpus_or_zero_average(
     real_encoder: BM25Encoder, texts: list[str]
@@ -92,8 +94,12 @@ def test_bm25_rejects_invalid_encoder_parameters(
         BM25Encoder(**{parameter: value})
 
 
-@pytest.mark.parametrize("batch_size", [0, -1, 1.5], ids=["zero", "negative", "fractional"])
-def test_bm25_rejects_invalid_batch_size(model_factory: Mock, batch_size: int | float) -> None:
+@pytest.mark.parametrize(
+    "batch_size", [0, -1, 1.5], ids=["zero", "negative", "fractional"]
+)
+def test_bm25_rejects_invalid_batch_size(
+    model_factory: Mock, batch_size: int | float
+) -> None:
     encoder = BM25Encoder(avg_len=4.0)
 
     with pytest.raises(ValueError):
@@ -122,10 +128,15 @@ def test_bm25_returns_valid_sparse_vectors(real_encoder: BM25Encoder) -> None:
         assert len(vector.indices) == len(vector.values) == 2
         assert len(set(vector.indices)) == len(vector.indices)
         assert all(type(index) is int and index >= 0 for index in vector.indices)
-        assert all(type(value) is float and isfinite(value) and value > 0 for value in vector.values)
+        assert all(
+            type(value) is float and isfinite(value) and value > 0
+            for value in vector.values
+        )
 
 
-def test_bm25_query_uses_unit_weights_for_unique_terms(real_encoder: BM25Encoder) -> None:
+def test_bm25_query_uses_unit_weights_for_unique_terms(
+    real_encoder: BM25Encoder,
+) -> None:
     query = real_encoder.encode_query("CHAIR chair and table")
 
     assert len(set(query.indices)) == 2
@@ -151,7 +162,9 @@ def test_bm25_encodes_blank_and_stopword_only_documents_as_empty_vectors(
     assert all(vector.indices == [] and vector.values == [] for vector in vectors)
 
 
-@pytest.mark.parametrize("query", ["", " \t\n", "the and a"], ids=["empty", "blank", "stopwords"])
+@pytest.mark.parametrize(
+    "query", ["", " \t\n", "the and a"], ids=["empty", "blank", "stopwords"]
+)
 def test_bm25_encodes_blank_and_stopword_only_queries_as_empty_vectors(
     real_encoder: BM25Encoder, query: str
 ) -> None:
@@ -161,7 +174,9 @@ def test_bm25_encodes_blank_and_stopword_only_queries_as_empty_vectors(
     assert vector.values == []
 
 
-def test_bm25_document_weights_match_hand_calculation(real_encoder: BM25Encoder) -> None:
+def test_bm25_document_weights_match_hand_calculation(
+    real_encoder: BM25Encoder,
+) -> None:
     texts = ["chair chair the table", "desk"]
     real_encoder.fit(texts)
     document = real_encoder.encode_documents(texts)[0]
@@ -172,7 +187,9 @@ def test_bm25_document_weights_match_hand_calculation(real_encoder: BM25Encoder)
     # the length penalty is 2 * (0.5 + 0.5 * 3 / 2) = 2.5.
     expected = {chair_index: 2 * 3 / (2 + 2.5), table_index: 3 / (1 + 2.5)}
     assert real_encoder.avg_len == pytest.approx(2.0)
-    assert dict(zip(document.indices, document.values, strict=True)) == pytest.approx(expected)
+    assert dict(zip(document.indices, document.values, strict=True)) == pytest.approx(
+        expected
+    )
 
 
 def test_bm25_reuses_model_across_fit_and_encoding(

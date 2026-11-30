@@ -21,6 +21,7 @@ def mock_settings(monkeypatch: pytest.MonkeyPatch) -> None:
         ),
     )
 
+
 @pytest.fixture
 def collection_params() -> models.CollectionParams:
     return models.CollectionParams(
@@ -37,7 +38,9 @@ def collection_params() -> models.CollectionParams:
 
 
 @pytest.fixture
-def client(collection_params: models.CollectionParams) -> Iterator[NonCallableMagicMock]:
+def client(
+    collection_params: models.CollectionParams,
+) -> Iterator[NonCallableMagicMock]:
     client = create_autospec(QdrantClient, instance=True, spec_set=True)
     client.collection_exists.return_value = True
     client.get_collection.return_value = SimpleNamespace(
@@ -103,13 +106,17 @@ def test_ensure_bm25_collection_rejects_missing_bm25_vector(
     client.update_collection.assert_not_called()
 
 
-@pytest.mark.parametrize("modifier", [None, models.Modifier.NONE], ids=["absent", "none"])
+@pytest.mark.parametrize(
+    "modifier", [None, models.Modifier.NONE], ids=["absent", "none"]
+)
 def test_ensure_bm25_collection_rejects_invalid_idf_modifier(
     client: NonCallableMagicMock,
     collection_params: models.CollectionParams,
     modifier: models.Modifier | None,
 ) -> None:
-    collection_params.sparse_vectors = {"bm25": models.SparseVectorParams(modifier=modifier)}
+    collection_params.sparse_vectors = {
+        "bm25": models.SparseVectorParams(modifier=modifier)
+    }
 
     with pytest.raises(ValueError):
         ensure_bm25_collection(client, COLLECTION_NAME)
@@ -166,7 +173,9 @@ def test_ensure_bm25_collection_accepts_on_disk_sparse_index(
     client.update_collection.assert_not_called()
 
 
-@pytest.mark.parametrize("collection_name", ["", " \t\n "], ids=["empty", "whitespace-only"])
+@pytest.mark.parametrize(
+    "collection_name", ["", " \t\n "], ids=["empty", "whitespace-only"]
+)
 def test_ensure_bm25_collection_rejects_blank_names_before_using_client(
     client: NonCallableMagicMock, collection_name: str
 ) -> None:
@@ -176,7 +185,9 @@ def test_ensure_bm25_collection_rejects_blank_names_before_using_client(
     assert client.mock_calls == []
 
 
-@pytest.mark.parametrize("operation", ["collection_exists", "get_collection", "create_collection"])
+@pytest.mark.parametrize(
+    "operation", ["collection_exists", "get_collection", "create_collection"]
+)
 def test_ensure_bm25_collection_propagates_client_errors(
     client: NonCallableMagicMock, operation: str
 ) -> None:

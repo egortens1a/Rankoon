@@ -10,9 +10,13 @@ def build_query_groups(
         raise ValueError("queries: missing required column query_id")
 
     pair_columns = ("query_id_a", "query_id_b")
-    missing = [column for column in pair_columns if column not in duplicate_pairs.columns]
+    missing = [
+        column for column in pair_columns if column not in duplicate_pairs.columns
+    ]
     if missing:
-        raise ValueError(f"duplicate_pairs: missing required columns: {', '.join(missing)}")
+        raise ValueError(
+            f"duplicate_pairs: missing required columns: {', '.join(missing)}"
+        )
 
     query_ids = queries.get_column("query_id")
     if query_ids.has_nulls():

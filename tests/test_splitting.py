@@ -45,7 +45,11 @@ def test_split_queries_keeps_each_group_in_one_split(
     ("excluded_group", "ratios", "expected"),
     [
         (110, {}, {"train": 5, "val": 1, "test": 3}),
-        (None, {"train_ratio": 0.5, "val_ratio": 0.3}, {"train": 5, "val": 3, "test": 2}),
+        (
+            None,
+            {"train_ratio": 0.5, "val_ratio": 0.3},
+            {"train": 5, "val": 3, "test": 2},
+        ),
     ],
     ids=["default-ratios-with-rounding", "custom-ratios"],
 )
@@ -83,7 +87,9 @@ def test_split_queries_is_independent_of_input_row_order(
 
 
 @pytest.mark.parametrize("parameter", ["train_ratio", "val_ratio"])
-@pytest.mark.parametrize("ratio", [-0.1, 0.0, 1.0, 1.1, float("nan"), float("inf"), -float("inf")])
+@pytest.mark.parametrize(
+    "ratio", [-0.1, 0.0, 1.0, 1.1, float("nan"), float("inf"), -float("inf")]
+)
 def test_split_queries_rejects_invalid_individual_ratios(
     query_groups: pl.DataFrame, parameter: str, ratio: float
 ) -> None:
@@ -112,7 +118,10 @@ def test_split_queries_rejects_null_ids(
     query_groups: pl.DataFrame, column: str
 ) -> None:
     source = query_groups.with_columns(
-        pl.when(pl.col("query_id") == 10).then(None).otherwise(pl.col(column)).alias(column)
+        pl.when(pl.col("query_id") == 10)
+        .then(None)
+        .otherwise(pl.col(column))
+        .alias(column)
     )
 
     with pytest.raises(ValueError):

@@ -5,6 +5,7 @@ Recall@100 / Долю известных релевантных товаров, 
 MRR@10	   / Насколько высоко расположен первый релевантный товар          / Ranking
 Judged@10  / Долю результатов, для которых существует ручная оценка        / Диагностика полноты разметки
 """
+
 from collections.abc import Iterable, Mapping, Sequence
 from math import log2
 
@@ -82,10 +83,10 @@ def recall_at_k(
     _validate_ranking(ranked_ids, judgments, k)
     _validate_min_relevance(min_relevance)
 
-    count_ranked_relevances = sum(judgments.get(ranked_id, 0) >= min_relevance
-                                  for ranked_id in ranked_ids[:k])
-    count_all_relevances = sum(rel >= min_relevance
-                               for rel in judgments.values())
+    count_ranked_relevances = sum(
+        judgments.get(ranked_id, 0) >= min_relevance for ranked_id in ranked_ids[:k]
+    )
+    count_all_relevances = sum(rel >= min_relevance for rel in judgments.values())
     if count_all_relevances == 0:
         return 0.0
     return count_ranked_relevances / count_all_relevances
@@ -115,8 +116,5 @@ def judged_at_k(
 ) -> float:
     """Compute the fraction of top-K slots containing judged products."""
     _validate_ranking(ranked_ids, judgments, k)
-    judged = sum(
-        ranked_id in judgments
-        for ranked_id in ranked_ids[:k]
-    )
+    judged = sum(ranked_id in judgments for ranked_id in ranked_ids[:k])
     return judged / k

@@ -1,10 +1,11 @@
 from pathlib import Path
 
-from rankoon.data import cleaning
 import polars as pl
 
+from rankoon.data import cleaning
+
 ROOT = Path(__file__).parent.parent
-label = pl.read_csv(ROOT / r"data\raw\dataset\label.csv", separator='\t')
+label = pl.read_csv(ROOT / r"data\raw\dataset\label.csv", separator="\t")
 
 cleaned, conflicts = cleaning.clean_labels(label)
 

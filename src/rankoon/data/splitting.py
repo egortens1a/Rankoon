@@ -13,7 +13,7 @@ def split_queries(
         "query_id": [10, 20, 30, 40, 50, 60, 70, 80, 90, 100],
         "group_id": [10, 10, 30, 40, 50, 60, 70, 80, 90, 100],
     })
-    
+
     OUT:
     {
         "query_id": pl.Int64,
@@ -22,11 +22,13 @@ def split_queries(
     }
     """
     required_columns = ("query_id", "group_id")
-    missing = [column for column in required_columns
-               if column not in query_groups.columns]
+    missing = [
+        column for column in required_columns if column not in query_groups.columns
+    ]
     if missing:
-        raise ValueError(f"query_groups: missing required columns: "
-                         f"{', '.join(missing)}")
+        raise ValueError(
+            f"query_groups: missing required columns: {', '.join(missing)}"
+        )
     if not (0 < train_ratio < 1 and 0 < val_ratio < 1):
         raise ValueError("Ratios must be between 0 and 1")
     if train_ratio + val_ratio >= 1:
@@ -54,23 +56,21 @@ def split_queries(
         raise ValueError("test groups = 0")
 
     perm_group_ids = np.random.default_rng(seed).permutation(sorted(unique_group_ids))
-    train_ids = set(perm_group_ids[ : n_train])
-    val_ids   = set(perm_group_ids[n_train : n_train + n_val])
+    train_ids = set(perm_group_ids[:n_train])
+    val_ids = set(perm_group_ids[n_train : n_train + n_val])
 
     def get_split(id):
-        if id in train_ids: return 'train'
-        elif id in val_ids: return 'val'
-        else: return 'test'
+        if id in train_ids:
+            return "train"
+        elif id in val_ids:
+            return "val"
+        else:
+            return "test"
 
-    split_col = pl.Series('split',
-                          [get_split(id) for id in group_ids],
-                          dtype=pl.String)
+    split_col = pl.Series("split", [get_split(id) for id in group_ids], dtype=pl.String)
 
-    return (query_groups
-            .select("query_id", "group_id")
-            .with_columns(split_col)
-            .sort("query_id"))
-
-
-
-
+    return (
+        query_groups.select("query_id", "group_id")
+        .with_columns(split_col)
+        .sort("query_id")
+    )

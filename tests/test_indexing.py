@@ -50,7 +50,9 @@ def encoder(vectors: list[models.SparseVector]) -> NonCallableMagicMock:
     encoder.avg_len = 99.0
     vector_by_text = dict(zip(TEXTS, vectors, strict=True))
 
-    def encode(texts: Iterable[str], batch_size: int = 256) -> list[models.SparseVector]:
+    def encode(
+        texts: Iterable[str], batch_size: int = 256
+    ) -> list[models.SparseVector]:
         return [vector_by_text[text] for text in texts]
 
     def refit(texts: Iterable[str]) -> None:
@@ -89,17 +91,31 @@ def test_index_bm25_catalog_fits_full_catalog_and_writes_ordered_batches(
 
     encoder.fit.side_effect = record_fit
 
-    result = index_bm25_catalog(client, COLLECTION_NAME, documents, encoder, batch_size=2)
+    result = index_bm25_catalog(
+        client, COLLECTION_NAME, documents, encoder, batch_size=2
+    )
 
     assert [operation[0] for operation in operations.mock_calls] == [
-        "ensure", "count_points", "fit", "encode", "upsert", "encode", "upsert",
-        "encode", "upsert", "count_points",
+        "ensure",
+        "count_points",
+        "fit",
+        "encode",
+        "upsert",
+        "encode",
+        "upsert",
+        "encode",
+        "upsert",
+        "count_points",
     ]
     ensure_collection.assert_called_once_with(client, COLLECTION_NAME)
     assert fitted_texts == TEXTS
     encoder.fit.assert_called_once()
     encoder.encode_documents.assert_has_calls(
-        [call(TEXTS[:2], batch_size=2), call(TEXTS[2:4], batch_size=2), call(TEXTS[4:], batch_size=2)]
+        [
+            call(TEXTS[:2], batch_size=2),
+            call(TEXTS[2:4], batch_size=2),
+            call(TEXTS[4:], batch_size=2),
+        ]
     )
     points = [
         models.PointStruct(id=product_id, vector={"bm25": vector})
@@ -116,11 +132,18 @@ def test_index_bm25_catalog_fits_full_catalog_and_writes_ordered_batches(
     client.count.assert_has_calls([count, count])
 
     assert set(result) == {
-        "num_documents", "num_indexed", "num_empty_vectors", "num_batches",
-        "avg_len", "elapsed_seconds",
+        "num_documents",
+        "num_indexed",
+        "num_empty_vectors",
+        "num_batches",
+        "avg_len",
+        "elapsed_seconds",
     }
     expected_counts = {
-        "num_documents": 5, "num_indexed": 5, "num_empty_vectors": 0, "num_batches": 3,
+        "num_documents": 5,
+        "num_indexed": 5,
+        "num_empty_vectors": 0,
+        "num_batches": 3,
     }
     for name, expected in expected_counts.items():
         assert type(result[name]) is int
@@ -137,13 +160,20 @@ def test_index_bm25_catalog_keeps_product_when_sparse_vector_is_empty(
     encoder: NonCallableMagicMock,
     vectors: list[models.SparseVector],
 ) -> None:
-    client.count.side_effect = [models.CountResult(count=0), models.CountResult(count=3)]
+    client.count.side_effect = [
+        models.CountResult(count=0),
+        models.CountResult(count=3),
+    ]
     encoder.encode_documents.side_effect = None
     encoder.encode_documents.return_value = [
-        vectors[0], models.SparseVector(indices=[], values=[]), vectors[2]
+        vectors[0],
+        models.SparseVector(indices=[], values=[]),
+        vectors[2],
     ]
 
-    result = index_bm25_catalog(client, COLLECTION_NAME, documents.head(3), encoder, batch_size=3)
+    result = index_bm25_catalog(
+        client, COLLECTION_NAME, documents.head(3), encoder, batch_size=3
+    )
 
     assert result["num_empty_vectors"] == 1
     assert result["num_indexed"] == 3
@@ -160,7 +190,13 @@ def test_index_bm25_catalog_keeps_product_when_sparse_vector_is_empty(
 
 @pytest.mark.parametrize(
     "rows",
-    [[], [(None, "chair")], [(101, None)], [(-1, "chair")], [(101, "chair"), (101, "table")]],
+    [
+        [],
+        [(None, "chair")],
+        [(101, None)],
+        [(-1, "chair")],
+        [(101, "chair"), (101, "table")],
+    ],
     ids=["empty", "null-id", "null-text", "negative-id", "duplicate-id"],
 )
 def test_index_bm25_catalog_rejects_invalid_documents_before_using_services(
@@ -204,7 +240,9 @@ def test_index_bm25_catalog_rejects_invalid_batch_size_before_using_services(
     batch_size: int | float,
 ) -> None:
     with pytest.raises(ValueError):
-        index_bm25_catalog(client, COLLECTION_NAME, documents, encoder, batch_size=batch_size)
+        index_bm25_catalog(
+            client, COLLECTION_NAME, documents, encoder, batch_size=batch_size
+        )
 
     ensure_collection.assert_not_called()
     assert client.mock_calls == []
@@ -262,7 +300,10 @@ def test_index_bm25_catalog_rejects_vector_count_mismatch_before_upserting(
 def test_index_bm25_catalog_rejects_wrong_final_point_count(
     client: NonCallableMagicMock, documents: pl.DataFrame, encoder: NonCallableMagicMock
 ) -> None:
-    client.count.side_effect = [models.CountResult(count=0), models.CountResult(count=4)]
+    client.count.side_effect = [
+        models.CountResult(count=0),
+        models.CountResult(count=4),
+    ]
 
     with pytest.raises(RuntimeError):
         index_bm25_catalog(client, COLLECTION_NAME, documents, encoder, batch_size=2)

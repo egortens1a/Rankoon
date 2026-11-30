@@ -45,7 +45,9 @@ def test_build_product_documents_normalizes_whitespace_in_both_fields() -> None:
 
 
 def test_build_product_documents_preserves_case_punctuation_and_product_codes() -> None:
-    products = _products([(10, "Desk / Model X-200™", "Size: 120 cm; SKU #A-9.5 (EU).")])
+    products = _products(
+        [(10, "Desk / Model X-200™", "Size: 120 cm; SKU #A-9.5 (EU).")]
+    )
 
     result = build_product_documents(products)
 
@@ -53,29 +55,38 @@ def test_build_product_documents_preserves_case_punctuation_and_product_codes() 
 
 
 def test_build_product_documents_ignores_additional_columns_with_nulls() -> None:
-    products = _products([(10, "Desk", "Wood top"), (20, "Chair", "Steel legs")]).with_columns(
-        pl.Series("product_class", ["furniture", None])
-    )
-
-    result = build_product_documents(products)
-
-    expected = pl.DataFrame({"product_id": [10, 20], "text": ["Desk Wood top", "Chair Steel legs"]})
-    assert_frame_equal(result, expected)
-
-
-def test_build_product_documents_returns_expected_schema_sorted_by_product_id() -> None:
-    products = _products([(30, "Chair", "Leather"), (10, "Desk", "Wood"), (20, "Lamp", "LED")])
+    products = _products(
+        [(10, "Desk", "Wood top"), (20, "Chair", "Steel legs")]
+    ).with_columns(pl.Series("product_class", ["furniture", None]))
 
     result = build_product_documents(products)
 
     expected = pl.DataFrame(
-        {"product_id": [10, 20, 30], "text": ["Desk Wood", "Lamp LED", "Chair Leather"]},
+        {"product_id": [10, 20], "text": ["Desk Wood top", "Chair Steel legs"]}
+    )
+    assert_frame_equal(result, expected)
+
+
+def test_build_product_documents_returns_expected_schema_sorted_by_product_id() -> None:
+    products = _products(
+        [(30, "Chair", "Leather"), (10, "Desk", "Wood"), (20, "Lamp", "LED")]
+    )
+
+    result = build_product_documents(products)
+
+    expected = pl.DataFrame(
+        {
+            "product_id": [10, 20, 30],
+            "text": ["Desk Wood", "Lamp LED", "Chair Leather"],
+        },
         schema={"product_id": pl.Int64, "text": pl.String},
     )
     assert_frame_equal(result, expected)
 
 
-@pytest.mark.parametrize("name", [None, "", " \t\n "], ids=["null", "empty", "whitespace-only"])
+@pytest.mark.parametrize(
+    "name", [None, "", " \t\n "], ids=["null", "empty", "whitespace-only"]
+)
 def test_build_product_documents_rejects_blank_names(name: str | None) -> None:
     products = _products([(10, name, "Valid description")])
 
@@ -97,7 +108,9 @@ def test_build_product_documents_rejects_duplicate_product_ids() -> None:
         build_product_documents(products)
 
 
-@pytest.mark.parametrize("column", ["product_id", "product_name", "product_description"])
+@pytest.mark.parametrize(
+    "column", ["product_id", "product_name", "product_description"]
+)
 def test_build_product_documents_requires_all_input_columns(column: str) -> None:
     products = _products([(10, "Chair", "Leather")]).drop(column)
 
@@ -108,4 +121,6 @@ def test_build_product_documents_requires_all_input_columns(column: str) -> None
 def test_build_product_documents_preserves_output_schema_for_empty_catalog() -> None:
     result = build_product_documents(pl.DataFrame(schema=PRODUCT_SCHEMA))
 
-    assert_frame_equal(result, pl.DataFrame(schema={"product_id": pl.Int64, "text": pl.String}))
+    assert_frame_equal(
+        result, pl.DataFrame(schema={"product_id": pl.Int64, "text": pl.String})
+    )
