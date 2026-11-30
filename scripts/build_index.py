@@ -15,10 +15,10 @@ from rankoon.retrieval.document import build_product_documents
 from rankoon.retrieval.indexing import index_bm25_catalog
 
 logger = logging.getLogger(__name__)
-settings = get_settings()
 
 def main() -> None:
     """Build and persist the BM25 product index."""
+    settings = get_settings()
 
     metadata_indexing_path = Path(settings.processed_dir / "bm25_index.json")
     if metadata_indexing_path.exists():
@@ -84,5 +84,6 @@ def main() -> None:
 
 
 if __name__ == "__main__":
+    settings = get_settings()
     configure_logging(settings.logging_level)
     main()
