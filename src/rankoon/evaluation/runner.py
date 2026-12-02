@@ -63,5 +63,21 @@ def run_retrieval(
     return answers, pl.DataFrame(latency, schema=TIMINGS_SCHEMA)
 
         
-    
-    
+def aggregate_latency(
+    timings: pl.DataFrame,
+) -> dict[str, int | float | None]:
+    stats = timings.select(
+        pl.len().alias("num_measurements"),
+        pl.col("latency_ms").median().alias("p50_latency_ms"),
+        pl.col("latency_ms").quantile(0.90, interpolation="linear").alias("p90_latency_ms"),
+        pl.col("latency_ms").quantile(0.95, interpolation="linear").alias("p95_latency_ms"),
+        pl.col("latency_ms").quantile(0.99, interpolation="linear").alias("p99_latency_ms"),
+        pl.col("latency_ms").mean().alias("mean_latency_ms"),
+    ).row(0, named=True)
+
+    mean_latency = stats["mean_latency_ms"]
+    stats["sequential_throughput_qps"] = (
+        1000 / mean_latency if mean_latency else None
+    )
+
+    return stats

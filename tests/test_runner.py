@@ -183,3 +183,96 @@ def test_run_retrieval_propagates_the_original_search_error_and_stops(
     assert raised.value is error
     expected_calls = [call("chair", 7), call("desk", 7)] * 3
     assert search.call_args_list == expected_calls[: failure_index + 1]
+
+
+@pytest.mark.parametrize(
+    ("latencies", "percentiles", "mean", "throughput"),
+    [
+        # Sorted order is [1, 3, 7, 20]. P90 interpolates 70% from 7 to 20.
+        pytest.param(
+            [3.0, 20.0, 1.0, 7.0],
+            (5.0, 16.1, 18.05, 19.61),
+            31 / 4,
+            4000 / 31,
+            id="unsorted",
+        ),
+        pytest.param(
+            [8.0, 2.0, 2.0, 2.0, 8.0],
+            (2.0, 8.0, 8.0, 8.0),
+            22 / 5,
+            5000 / 22,
+            id="repeated",
+        ),
+        pytest.param(
+            [0.0, 8.0, 0.0, 4.0],
+            (2.0, 6.8, 7.4, 7.88),
+            3.0,
+            1000 / 3,
+            id="zero-and-positive",
+        ),
+        pytest.param([2.5], (2.5, 2.5, 2.5, 2.5), 2.5, 400.0, id="single"),
+        pytest.param([0.0, 0.0], (0.0, 0.0, 0.0, 0.0), 0.0, None, id="all-zero"),
+    ],
+)
+def test_aggregate_latency_calculates_statistics(
+    latencies: list[float],
+    percentiles: tuple[float, float, float, float],
+    mean: float,
+    throughput: float | None,
+) -> None:
+    timings = pl.DataFrame({"latency_ms": latencies}, schema={"latency_ms": pl.Float64})
+    p50, p90, p95, p99 = percentiles
+
+    assert runner.aggregate_latency(timings) == {
+        "num_measurements": len(latencies),
+        "p50_latency_ms": pytest.approx(p50),
+        "p90_latency_ms": pytest.approx(p90),
+        "p95_latency_ms": pytest.approx(p95),
+        "p99_latency_ms": pytest.approx(p99),
+        "mean_latency_ms": pytest.approx(mean),
+        "sequential_throughput_qps": (
+            None if throughput is None else pytest.approx(throughput)
+        ),
+    }
+
+
+def test_aggregate_latency_returns_none_metrics_for_empty_typed_input() -> None:
+    assert runner.aggregate_latency(pl.DataFrame(schema=TIMINGS_SCHEMA)) == {
+        "num_measurements": 0,
+        "p50_latency_ms": None,
+        "p90_latency_ms": None,
+        "p95_latency_ms": None,
+        "p99_latency_ms": None,
+        "mean_latency_ms": None,
+        "sequential_throughput_qps": None,
+    }
+
+
+def test_aggregate_latency_propagates_missing_column_error() -> None:
+    timings = pl.DataFrame({"query_id": [10], "repeat": [0]})
+
+    with pytest.raises(pl.exceptions.ColumnNotFoundError, match="latency_ms"):
+        runner.aggregate_latency(timings)
+
+
+def test_aggregate_latency_ignores_extra_columns_and_preserves_input() -> None:
+    timings = pl.DataFrame(
+        {
+            "query_id": [20, 10],
+            "repeat": [0, 0],
+            "latency_ms": [9.0, 1.0],
+            "note": [None, "x"],
+        }
+    )
+    original = timings.clone()
+
+    assert runner.aggregate_latency(timings) == {
+        "num_measurements": 2,
+        "p50_latency_ms": pytest.approx(5.0),
+        "p90_latency_ms": pytest.approx(8.2),
+        "p95_latency_ms": pytest.approx(8.6),
+        "p99_latency_ms": pytest.approx(8.92),
+        "mean_latency_ms": pytest.approx(5.0),
+        "sequential_throughput_qps": pytest.approx(200.0),
+    }
+    assert_frame_equal(timings, original, check_exact=True)
