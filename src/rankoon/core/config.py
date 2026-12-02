@@ -32,6 +32,11 @@ class Settings(BaseSettings):
 
     @computed_field  # type: ignore[prop-decorator]
     @property
+    def experiments_dir(self) -> Path:
+        return self.base_path / "artifacts" / "experiments"
+    
+    @computed_field  # type: ignore[prop-decorator]
+    @property
     def qdrant_models_default_cachedir(self) -> Path:
         return self.base_path / "qdrant_cache" / "models"
 
