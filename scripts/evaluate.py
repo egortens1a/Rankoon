@@ -1,6 +1,7 @@
 import logging
 import json
 from pathlib import Path
+import os
 
 from qdrant_client import QdrantClient
 import polars as pl
@@ -23,14 +24,13 @@ def main():
     repeats = 3
     settings = get_settings()
     
+    logger.info("Loading data")
     queries_val, judgments_val = load_evaluation_split(
         settings.processed_dir,
         settings.splits_dir / "query_splits.csv",
         split="val",
     )
-    client = QdrantClient(
-        url=settings.qdrant_url
-    )
+    logger.info("Creating BM25 encoder")
     encoder = BM25Encoder(
         k1=settings.bm25_k1,
         b=settings.bm25_b,
@@ -38,19 +38,20 @@ def main():
         cache_dir=settings.qdrant_models_default_cachedir,
     ) # для поиска не надо обучать, просто используем готовый
     
-    
+    logger.info("Connecting Qdrant")
     client = QdrantClient(
         url=settings.qdrant_url,
         api_key=settings.qdrant_api_key.get_secret_value() or None,
     )
 
     try:
+        logger.info("Creating retriever")
         retriever = BM25Retriever(
             client,
             settings.qdrant_products_collection_name,
             encoder=encoder,
         )
-
+        logger.info("Starting runner")
         rankings, latency = run_retrieval(
             queries_val,
             retriever.search,
@@ -59,6 +60,7 @@ def main():
             repeats=repeats,
         )
     finally:
+        logger.info("Closing client Qdrant")
         client.close()
         
         
@@ -66,11 +68,13 @@ def main():
         query_id: [product_id for product_id, _ in results]
         for query_id, results in rankings.items()
     }
+    logger.info("Evaluating queries")
     per_query = evaluate_queries(
         rankings=rankings_without_score,
         judgments=judgments_val,
         query_ids=queries_val.get_column("query_id").to_list()
     )
+    logger.info("aggregating metrics and latency")
     summary = aggregate_metrics(per_query) | aggregate_latency(latency)
     
     rankings_df = pl.DataFrame(
@@ -99,9 +103,9 @@ def main():
         "bm25_b": settings.bm25_b,
         "bm25_language": settings.bm25_language,
         "indexing_batch_size": settings.indexing_batch_size,
-        "top_k": 100,
-        "warmup_count": 20,
-        "repeats": 3,
+        "top_k": top_k,
+        "warmup_count": warmup_count,
+        "repeats": repeats,
         "num_queries": len(queries_val),
         "split": "val",
         "retriever": BM25_MODEL_NAME,
@@ -110,6 +114,7 @@ def main():
     experiment_dir = settings.experiments_dir / "bm25_baseline"
     experiment_dir.mkdir(parents=True, exist_ok=True)
     
+    logger.info("Saving results into %s", experiment_dir)
     with (experiment_dir / "summary.json").open("w") as f:
         json.dump(summary, f, indent=4)
 

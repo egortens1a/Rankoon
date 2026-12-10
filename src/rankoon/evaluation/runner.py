@@ -39,7 +39,7 @@ def run_retrieval(
     
     logger.info("Warmup retrieval")
     query_texts = queries.get_column("query").to_list()
-    for i in range(warmup_count):
+    for i in tqdm(range(warmup_count), desc='warmup', total=warmup_count):
         search(query_texts[i % len(query_texts)], top_k)
     
     logger.info("Start searching...")
@@ -47,7 +47,7 @@ def run_retrieval(
     answers = dict()
     for repeat in range(repeats):
         for query_id, query in tqdm(queries.select("query_id", "query").iter_rows(), 
-                                    desc=f'searching. repeat: {repeat}', total=queries.height):
+                                    desc=f'searching. repeat {repeat}', total=queries.height):
             start = time.perf_counter_ns()
             results = search(query, top_k)
             end = time.perf_counter_ns()

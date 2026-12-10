@@ -1,4 +1,5 @@
 from collections.abc import Mapping, Sequence
+from tqdm import tqdm
 
 import polars as pl
 
@@ -44,7 +45,7 @@ def evaluate_queries(
         raise ValueError("query_id should be unique")
 
     rows = []
-    for query_id in query_ids:
+    for query_id in tqdm(query_ids, desc="eval query rankings", total=len(query_ids)):
         ranked_ids = rankings.get(query_id, ())
         query_judgments = judgments.get(query_id, {})
         ndcg = ndcg_at_k(ranked_ids, query_judgments, ndcg_k)

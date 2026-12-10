@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     
     base_path: Path
 
-    qdrant_url: str = "http://localhost:6333"
+    qdrant_url: str = "127.0.0.1:6333"
     qdrant_shard_number: int = 1
     qdrant_replication_factor: int = 1
     qdrant_api_key: SecretStr
