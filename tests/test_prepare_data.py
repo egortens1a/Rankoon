@@ -11,7 +11,6 @@ from polars.testing import assert_frame_equal
 
 from rankoon.data.splitting import split_queries
 
-
 ROOT = Path(__file__).resolve().parents[1]
 prepare_data = run_path(str(ROOT / "scripts" / "prepare_data.py"))["prepare_data"]
 
@@ -100,7 +99,9 @@ def test_prepare_data_records_metadata_and_input_hashes(
     processed_dir = work_dir / "processed"
     splits_dir = work_dir / "splits"
 
-    prepare_data(raw_dir, annotations, processed_dir, splits_dir, train_ratio=0.4, seed=17)
+    prepare_data(
+        raw_dir, annotations, processed_dir, splits_dir, train_ratio=0.4, seed=17
+    )
 
     metadata = json.loads((processed_dir / "metadata.json").read_text(encoding="utf-8"))
     expected = {
@@ -133,7 +134,9 @@ def test_prepare_data_records_metadata_and_input_hashes(
         filename: hashlib.sha256((raw_dir / filename).read_bytes()).hexdigest()
         for filename in ("product.csv", "query.csv", "label.csv")
     }
-    expected_hashes["annotations"] = hashlib.sha256(annotations.read_bytes()).hexdigest()
+    expected_hashes["annotations"] = hashlib.sha256(
+        annotations.read_bytes()
+    ).hexdigest()
     assert metadata["input_sha256"] == expected_hashes
 
 
@@ -166,7 +169,11 @@ def test_prepare_data_writes_reproducible_csv_split_manifest(
     for output_dir in (first, second):
         output_dir.mkdir()
         prepare_data(
-            raw_dir, annotations, output_dir / "processed", output_dir / "splits", seed=17
+            raw_dir,
+            annotations,
+            output_dir / "processed",
+            output_dir / "splits",
+            seed=17,
         )
 
     manifest_path = Path("splits") / "query_splits.csv"

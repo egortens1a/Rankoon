@@ -9,7 +9,6 @@ from polars.testing import assert_frame_equal
 from rankoon.evaluation.dataset import load_evaluation_split
 from rankoon.evaluation.evaluator import evaluate_queries
 
-
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -104,7 +103,12 @@ def test_load_evaluation_split_output_can_be_evaluated(
     )
 
     assert scores.select(
-        "query_id", "num_judgments", "num_relevant", "recall", "reciprocal_rank", "judged"
+        "query_id",
+        "num_judgments",
+        "num_relevant",
+        "recall",
+        "reciprocal_rank",
+        "judged",
     ).rows() == [(1, 3, 2, 0.5, 0.5, 1.0), (3, 0, 0, 0.0, 0.0, 0.0)]
 
 
@@ -125,7 +129,9 @@ def test_load_evaluation_split_rejects_empty_selected_split(
         load_evaluation_split(*evaluation_files)
 
 
-@pytest.mark.parametrize("duplicate_split", ["val", "train"], ids=["same-split", "different-split"])
+@pytest.mark.parametrize(
+    "duplicate_split", ["val", "train"], ids=["same-split", "different-split"]
+)
 def test_load_evaluation_split_rejects_duplicate_manifest_query_ids(
     evaluation_files: tuple[Path, Path], duplicate_split: str
 ) -> None:
@@ -215,7 +221,10 @@ def test_load_evaluation_split_rejects_missing_or_null_required_fields(
         frame = frame.drop(column)
     else:
         frame = frame.with_columns(
-            pl.when(pl.int_range(pl.len()) == 0).then(None).otherwise(pl.col(column)).alias(column)
+            pl.when(pl.int_range(pl.len()) == 0)
+            .then(None)
+            .otherwise(pl.col(column))
+            .alias(column)
         )
 
     if is_csv:
@@ -244,7 +253,9 @@ def test_load_evaluation_split_rejects_invalid_relevance(
         load_evaluation_split(*evaluation_files)
 
 
-@pytest.mark.parametrize("filename", ["queries.parquet", "labels.parquet", "query_splits.csv"])
+@pytest.mark.parametrize(
+    "filename", ["queries.parquet", "labels.parquet", "query_splits.csv"]
+)
 def test_load_evaluation_split_raises_file_not_found_for_missing_inputs(
     evaluation_files: tuple[Path, Path], filename: str
 ) -> None:

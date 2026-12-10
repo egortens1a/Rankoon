@@ -68,7 +68,9 @@ def test_ndcg_at_k_returns_zero_for_empty_ranking() -> None:
     assert ndcg_at_k([], {10: 2}, k=3) == 0.0
 
 
-@pytest.mark.parametrize("judgments", [{}, {10: 0, 20: 0}], ids=["unjudged", "all-zero"])
+@pytest.mark.parametrize(
+    "judgments", [{}, {10: 0, 20: 0}], ids=["unjudged", "all-zero"]
+)
 def test_ndcg_at_k_returns_zero_without_positive_judgments(
     judgments: dict[int, int],
 ) -> None:
@@ -127,7 +129,9 @@ def test_recall_at_k_ignores_order_within_cutoff() -> None:
 
 
 @pytest.mark.parametrize(("min_relevance", "expected"), [(1, 0.75), (2, 0.5)])
-def test_recall_at_k_respects_min_relevance(min_relevance: int, expected: float) -> None:
+def test_recall_at_k_respects_min_relevance(
+    min_relevance: int, expected: float
+) -> None:
     judgments = {10: 1, 20: 2, 30: 1, 40: 0, 50: 2}
 
     result = recall_at_k([10, 20, 30], judgments, k=3, min_relevance=min_relevance)
@@ -138,7 +142,9 @@ def test_recall_at_k_respects_min_relevance(min_relevance: int, expected: float)
 def test_reciprocal_rank_at_k_uses_first_relevant_product_position() -> None:
     judgments = {10: 1, 20: 2, 40: 0}
 
-    assert reciprocal_rank_at_k([999, 40, 10, 20], judgments, k=4) == pytest.approx(1 / 3)
+    assert reciprocal_rank_at_k([999, 40, 10, 20], judgments, k=4) == pytest.approx(
+        1 / 3
+    )
 
 
 def test_reciprocal_rank_at_k_ignores_products_after_first_match() -> None:
@@ -154,7 +160,9 @@ def test_reciprocal_rank_at_k_ignores_products_after_first_match() -> None:
 def test_reciprocal_rank_at_k_respects_min_relevance(
     min_relevance: int, expected: float
 ) -> None:
-    result = reciprocal_rank_at_k([10, 20], {10: 1, 20: 2}, k=2, min_relevance=min_relevance)
+    result = reciprocal_rank_at_k(
+        [10, 20], {10: 1, 20: 2}, k=2, min_relevance=min_relevance
+    )
 
     assert result == pytest.approx(expected)
 
@@ -221,7 +229,9 @@ def test_relevance_metrics_return_float_zero_without_relevant_judgments(
 
 
 @pytest.mark.parametrize("metric", RANKING_METRICS)
-@pytest.mark.parametrize("k", [0, -1, 1.5, 1.0], ids=["zero", "negative", "fractional", "float"])
+@pytest.mark.parametrize(
+    "k", [0, -1, 1.5, 1.0], ids=["zero", "negative", "fractional", "float"]
+)
 def test_ranking_metrics_validate_cutoff_before_returning_for_empty_inputs(
     metric: Callable[..., float], k: int | float
 ) -> None:
@@ -238,7 +248,9 @@ def test_ranking_metrics_validate_duplicates_beyond_cutoff_with_empty_judgments(
 
 
 @pytest.mark.parametrize("metric", RANKING_METRICS)
-@pytest.mark.parametrize("ranked_ids", [[], [10]], ids=["empty-ranking", "unretrieved-product"])
+@pytest.mark.parametrize(
+    "ranked_ids", [[], [10]], ids=["empty-ranking", "unretrieved-product"]
+)
 @pytest.mark.parametrize(
     "relevance", [-1, 3, 1.5, 1.0], ids=["negative", "above-two", "fractional", "float"]
 )
@@ -251,7 +263,9 @@ def test_ranking_metrics_validate_all_relevance_grades(
 
 @pytest.mark.parametrize("metric", [recall_at_k, reciprocal_rank_at_k])
 @pytest.mark.parametrize(
-    "min_relevance", [-1, 0, 3, 1.5, 1.0], ids=["negative", "zero", "three", "fractional", "float"]
+    "min_relevance",
+    [-1, 0, 3, 1.5, 1.0],
+    ids=["negative", "zero", "three", "fractional", "float"],
 )
 def test_relevance_metrics_validate_threshold_before_returning_for_empty_inputs(
     metric: Callable[..., float], min_relevance: int | float

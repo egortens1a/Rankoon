@@ -1,6 +1,7 @@
 import hashlib
 import json
 from pathlib import Path
+import os
 
 import polars as pl
 
@@ -25,26 +26,34 @@ def prepare_data(
     labels, conflicts = clean_labels(raw_labels)
     duplicate_pairs = load_annotated_duplications(annotations_path)
     query_groups = build_query_groups(queries, duplicate_pairs)
-    splits = split_queries(query_groups, train_ratio=train_ratio, val_ratio=val_ratio, seed=seed)
+    splits = split_queries(
+        query_groups, train_ratio=train_ratio, val_ratio=val_ratio, seed=seed
+    )
 
     if not splits["query_id"].sort().equals(queries["query_id"].sort()):
         raise ValueError("Split manifest must contain each source query exactly once")
     split_names = ("train", "val", "test")
     if set(splits["split"]) != set(split_names):
-        raise ValueError("Split manifest must contain all three splits: train, val, test")
+        raise ValueError(
+            "Split manifest must contain all three splits: train, val, test"
+        )
 
     splits_per_group = splits.group_by("group_id").agg(pl.col("split").n_unique())
     if (splits_per_group["split"] != 1).any():
         raise ValueError("A query group appears in multiple splits")
 
     split_by_query = dict(splits.select("query_id", "split").iter_rows())
-    if any(split_by_query[first] != split_by_query[second]
-           for first, second in duplicate_pairs.iter_rows()):
+    if any(
+        split_by_query[first] != split_by_query[second]
+        for first, second in duplicate_pairs.iter_rows()
+    ):
         raise ValueError("A confirmed duplicate pair appears in different splits")
-    
+
     if not set(labels["query_id"].unique()).issubset(split_by_query):
-        raise ValueError("Cleaned labels reference queries missing from the split manifest")
-    
+        raise ValueError(
+            "Cleaned labels reference queries missing from the split manifest"
+        )
+
     if not set(labels["product_id"].unique()).issubset(products["product_id"]):
         raise ValueError("Cleaned labels reference unknown products")
 
@@ -94,19 +103,17 @@ def prepare_data(
     processed_dir.mkdir(parents=True, exist_ok=True)
     splits_dir.mkdir(parents=True, exist_ok=True)
 
-    products.write_parquet(processed_dir / "products.parquet")
-    queries.write_parquet(processed_dir / "queries.parquet")
-    labels.write_parquet(processed_dir / "labels.parquet")
-    conflicts.write_parquet(processed_dir / "conflicts.parquet")
-    
     manifest_path = splits_dir / "query_splits.csv"
     if manifest_path.exists():
         existing = pl.read_csv(manifest_path)
         if not existing.equals(splits):
-            raise ValueError(
-                "Generated split differs from the existing split manifest"
-            )
+            raise ValueError("Generated split differs from the existing split manifest")
+
     splits.write_csv(manifest_path)
+    products.write_parquet(processed_dir / "products.parquet")
+    queries.write_parquet(processed_dir / "queries.parquet")
+    labels.write_parquet(processed_dir / "labels.parquet")
+    conflicts.write_parquet(processed_dir / "conflicts.parquet")
 
     with (processed_dir / "metadata.json").open("w", encoding="utf-8") as output:
         json.dump(metadata, output, indent=2)

@@ -6,7 +6,6 @@ from polars.testing import assert_frame_equal
 
 from rankoon.evaluation.evaluator import aggregate_metrics, evaluate_queries
 
-
 PER_QUERY_SCHEMA = {
     "query_id": pl.Int64,
     "num_retrieved": pl.Int64,
@@ -151,8 +150,12 @@ def test_evaluate_queries_rejects_duplicate_query_ids() -> None:
         evaluate_queries({}, {}, query_ids=[1, 1])
 
 
-@pytest.mark.parametrize("rankings", [{}, {1: [101]}], ids=["no-ranking", "with-ranking"])
-@pytest.mark.parametrize("invalid_grade", [3, "invalid"], ids=["out-of-range", "non-integer"])
+@pytest.mark.parametrize(
+    "rankings", [{}, {1: [101]}], ids=["no-ranking", "with-ranking"]
+)
+@pytest.mark.parametrize(
+    "invalid_grade", [3, "invalid"], ids=["out-of-range", "non-integer"]
+)
 def test_evaluate_queries_rejects_invalid_judgments_for_evaluated_queries(
     rankings: dict[int, list[int]], invalid_grade: int | str
 ) -> None:
@@ -160,7 +163,9 @@ def test_evaluate_queries_rejects_invalid_judgments_for_evaluated_queries(
         evaluate_queries(rankings, {1: {101: 2, 102: invalid_grade}}, query_ids=[1])
 
 
-@pytest.mark.parametrize("judgments", [{}, {1: {101: 2}}], ids=["no-judgments", "with-judgments"])
+@pytest.mark.parametrize(
+    "judgments", [{}, {1: {101: 2}}], ids=["no-judgments", "with-judgments"]
+)
 def test_evaluate_queries_rejects_duplicate_products_even_beyond_cutoffs(
     judgments: dict[int, dict[int, int]],
 ) -> None:

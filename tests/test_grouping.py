@@ -20,7 +20,9 @@ def test_build_query_groups_assigns_each_query_to_one_group() -> None:
 
     result = build_query_groups(queries, _duplicate_pairs([(10, 20), (30, 40)]))
 
-    expected = pl.DataFrame({"query_id": [10, 20, 30, 40], "group_id": [10, 10, 30, 30]})
+    expected = pl.DataFrame(
+        {"query_id": [10, 20, 30, 40], "group_id": [10, 10, 30, 30]}
+    )
     assert_frame_equal(result, expected)
 
 
@@ -69,7 +71,9 @@ def test_build_query_groups_rejects_null_query_id() -> None:
         build_query_groups(queries, _duplicate_pairs([]))
 
 
-@pytest.mark.parametrize("pair", [(None, 10), (10, None)], ids=["first-id", "second-id"])
+@pytest.mark.parametrize(
+    "pair", [(None, 10), (10, None)], ids=["first-id", "second-id"]
+)
 def test_build_query_groups_rejects_null_id_in_pair(
     pair: tuple[int | None, int | None],
 ) -> None:
@@ -102,7 +106,9 @@ def test_build_query_groups_requires_query_id_column() -> None:
         build_query_groups(queries, _duplicate_pairs([]))
 
 
-@pytest.mark.parametrize("missing", [("query_id_a",), ("query_id_b",), ("query_id_a", "query_id_b")])
+@pytest.mark.parametrize(
+    "missing", [("query_id_a",), ("query_id_b",), ("query_id_a", "query_id_b")]
+)
 def test_build_query_groups_requires_pair_columns(missing: tuple[str, ...]) -> None:
     queries = pl.DataFrame({"query_id": [10, 20]})
     pairs = _duplicate_pairs([(10, 20)]).drop(*missing)
@@ -110,7 +116,10 @@ def test_build_query_groups_requires_pair_columns(missing: tuple[str, ...]) -> N
     with pytest.raises(ValueError) as error:
         build_query_groups(queries, pairs)
 
-    assert str(error.value) == f"duplicate_pairs: missing required columns: {', '.join(missing)}"
+    assert (
+        str(error.value)
+        == f"duplicate_pairs: missing required columns: {', '.join(missing)}"
+    )
 
 
 @pytest.mark.parametrize("pair", [(999, 10), (10, 999)], ids=["first-id", "second-id"])

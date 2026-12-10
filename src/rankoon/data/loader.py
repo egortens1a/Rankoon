@@ -9,7 +9,9 @@ def load_annotated_duplications(annotations_path: Path) -> pl.DataFrame:
     required = (*pair_columns, "is_duplicate")
     missing = [column for column in required if column not in annotations.columns]
     if missing:
-        raise ValueError(f"{annotations_path}: missing required columns: {', '.join(missing)}")
+        raise ValueError(
+            f"{annotations_path}: missing required columns: {', '.join(missing)}"
+        )
 
     for column in required:
         if annotations.get_column(column).has_nulls():
@@ -35,7 +37,9 @@ def load_wands(
             duplicate keys, or dangling label references.
     """
     product = pl.read_csv(
-        data_dir / "product.csv", separator="\t", schema_overrides={"product_id": pl.Int64}
+        data_dir / "product.csv",
+        separator="\t",
+        schema_overrides={"product_id": pl.Int64},
     )
     label = pl.read_csv(
         data_dir / "label.csv",
@@ -51,10 +55,14 @@ def load_wands(
         ("label.csv", label, ("query_id", "product_id"), "label"),
         ("query.csv", query, ("query_id",), "query"),
     ):
-        missing = [column for column in (*keys, value_column) if column not in table.columns]
+        missing = [
+            column for column in (*keys, value_column) if column not in table.columns
+        ]
         if missing:
-            raise ValueError(f"{filename}: missing required columns: {', '.join(missing)}")
-        
+            raise ValueError(
+                f"{filename}: missing required columns: {', '.join(missing)}"
+            )
+
         null_columns = [
             column
             for column in (*keys, value_column)
@@ -66,8 +74,7 @@ def load_wands(
                 f"{filename}: null values in required columns: "
                 f"{', '.join(null_columns)}"
             )
-        
-        
+
     for filename, table, key in (
         ("product.csv", product, "product_id"),
         ("query.csv", query, "query_id"),
@@ -78,6 +85,8 @@ def load_wands(
         unknown = label.select(key).join(table.select(key), on=key, how="anti")
         if not unknown.is_empty():
             examples = unknown.get_column(key).unique().sort().head(5).to_list()
-            raise ValueError(f"label.csv: unknown {key} values in {filename}: {examples}")
+            raise ValueError(
+                f"label.csv: unknown {key} values in {filename}: {examples}"
+            )
 
     return product, label, query

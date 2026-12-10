@@ -8,3 +8,7 @@ data/raw/
 data/processed/
 data/annotations/candidate_pairs.tsv
 artifacts/
+
+.env
+.ruff_cache/
+qdrant_cache/
